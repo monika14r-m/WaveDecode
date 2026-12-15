@@ -29,3 +29,5 @@ jobs:
         run: pytest -q
       - name: Run CLI smoke test
         run: python -m src.main --duration 0.2 --output /tmp/wavedecode-analysis.json
+      - name: Run browser API import smoke test
+        run: python -c "from web_app import app; assert app.title == 'WaveDecode Workstation'"
