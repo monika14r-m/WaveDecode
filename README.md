@@ -1,24 +1,42 @@
 # WaveDecode
 
-**WaveDecode** is a modular Python toolkit for generating, loading, analysing, and visualising complex-baseband IQ samples from software-defined radio (SDR) receivers.
+**A Python toolkit for complex-baseband I/Q signal analysis**
 
-This version focuses on a dependable receive-side signal-analysis foundation: it is **not** an arbitrary radio-protocol decoder and does not transmit RF.
+WaveDecode provides a modular workflow for generating, loading, analysing, and visualising complex-baseband I/Q samples. The current implementation establishes a receive-side signal-analysis foundation using synthetic signals and recorded I/Q files.
 
-## What works
+> **Scope:** WaveDecode analyses sampled data. It is not a general-purpose protocol decoder and does not transmit RF.
 
-- Reproducible synthetic IQ generation with multiple tones, amplitudes, phases, additive white Gaussian noise, and configurable SNR.
-- Windowed, coherent-gain-corrected complex FFT with a shifted baseband frequency axis.
-- Local-maximum peak detection with a noise-aware threshold, reported relative magnitude and estimated SNR.
-- Signal summary: dominant peak, sample metadata, frequency resolution, relative noise floor, peak-to-average ratio, and 99% occupied-bandwidth estimate.
-- Raw IQ file loading for complex64/complex128 and interleaved int8/uint8/float32 recordings.
-- Time-frequency waterfall generation and plotting with actual time and frequency axes.
-- Optional receive-only RTL-SDR capture adapter.
-- JSON analysis export and a command-line interface.
-- Automated tests for core DSP, file loading, waterfall generation, and export.
+## Capabilities
 
-## Project structure
+| Area | Current implementation |
+|---|---|
+| Signal generation | Reproducible synthetic tones with configurable amplitude, phase, noise, and SNR |
+| File input | complex64, complex128, interleaved int8, uint8, and float32 I/Q |
+| Spectrum analysis | Windowed FFT with coherent-gain correction and shifted frequency axis |
+| Peak detection | Local maxima with configurable noise-aware threshold |
+| Signal summary | Dominant peak, estimated SNR, relative noise floor, peak-to-average ratio, approximate occupied bandwidth |
+| Visualisation | Spectrum plots and time-frequency waterfall |
+| Capture | Optional receive-only RTL-SDR adapter |
+| Export | JSON analysis reports and command-line execution |
 
-\`\`\`text
+## Architecture
+
+~~~mermaid
+flowchart TD
+    A[Synthetic signal] --> C[Capture and input]
+    B[Recorded I/Q file] --> C
+    D[Optional RTL-SDR input] --> C
+    C --> E[Signal processing]
+    E --> F[Peak detection and analysis]
+    F --> G[JSON report]
+    F --> H[Spectrum and waterfall plots]
+~~~
+
+The project separates input, processing, detection, export, and visualisation so each stage can be tested independently.
+
+## Repository layout
+
+~~~text
 WaveDecode/
 ├── src/
 │   ├── capture/
@@ -28,94 +46,91 @@ WaveDecode/
 │   ├── detection/
 │   │   ├── analyzer.py
 │   │   └── peak_detector.py
-│   ├── export/result_exporter.py
-│   ├── processing/fft_processor.py
+│   ├── export/
+│   │   └── result_exporter.py
+│   ├── processing/
+│   │   └── fft_processor.py
 │   ├── visualization/
 │   │   ├── spectrum_plot.py
 │   │   └── waterfall_plot.py
 │   └── main.py
 ├── tests/
 ├── requirements.txt
-└── requirements-dev.txt
-\`\`\`
+├── requirements-dev.txt
+└── README.md
+~~~
 
-## Install
+## Requirements
 
-Python 3.10+ is recommended.
+- Python 3.10 or newer.
+- Development dependencies from requirements-dev.txt.
+- Optional RTL-SDR hardware, operating-system driver, and pyrtlsdr for receive capture.
 
-### Windows PowerShell
+## Installation
 
-\`\`\`powershell
+**Windows PowerShell**
+
+~~~powershell
 git clone https://github.com/monika14r-m/WaveDecode.git
 cd WaveDecode
 python -m venv .venv
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
-\`\`\`
+~~~
 
-### macOS / Linux
+**macOS / Linux**
 
-\`\`\`bash
+~~~bash
 git clone https://github.com/monika14r-m/WaveDecode.git
 cd WaveDecode
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements-dev.txt
-\`\`\`
+~~~
 
-## Quick start: simulated spectrum
+## Quick start: synthetic signal
 
-From the repository root:
-
-\`\`\`bash
+~~~bash
 python -m src.main
-\`\`\`
+~~~
 
-The default demo creates two synthetic baseband tones with noise, prints an analysis report, and writes \`results/analysis.json\`.
+The default run generates synthetic baseband samples, analyses the spectrum, prints a report, and writes results/analysis.json.
 
-Show the spectrum and waterfall:
+Generate plots:
 
-\`\`\`bash
+~~~bash
 python -m src.main --plot --waterfall
-\`\`\`
+~~~
 
-Choose simulation parameters and save a plot:
+Set explicit signal parameters:
 
-\`\`\`bash
+~~~bash
 python -m src.main --sample-rate 2400000 --duration 0.25 --frequencies 125000 430000 --snr-db 18 --plot-output results/spectrum.png
-\`\`\`
+~~~
 
-## Analyse a raw IQ file
+## Analyse a recorded I/Q file
 
-\`\`\`bash
+~~~bash
 python -m src.main --iq-file recordings/capture.iq --dtype complex64 --sample-rate 2400000 --output results/capture-analysis.json
-\`\`\`
+~~~
 
-Supported raw formats:
+Raw I/Q files generally do not include metadata. Confirm sample representation, endianness, sample rate, and scaling before analysis.
 
-| dtype | Expected layout |
+| Input type | Expected layout |
 |---|---|
-| \`complex64\` | Native complex float samples |
-| \`complex128\` | Native complex double samples |
-| \`int8\` | Interleaved signed I, Q bytes |
-| \`uint8\` | Interleaved unsigned I, Q bytes, centered at 127.5 |
-| \`float32\` | Interleaved float32 I, Q values |
-
-For RTL-SDR unsigned 8-bit recordings, use the \`uint8\` option. Always confirm the file's actual sample format and endianness; raw IQ files do not carry metadata.
+| complex64 | Native complex float samples |
+| complex128 | Native complex double samples |
+| int8 | Interleaved signed I/Q bytes |
+| uint8 | Interleaved unsigned I/Q bytes, centred at 127.5 |
+| float32 | Interleaved float32 I/Q values |
 
 ## Optional RTL-SDR receive capture
 
-Install the Python wrapper and the operating-system RTL-SDR driver:
+Install the Python wrapper with pip install pyrtlsdr. Example:
 
-\`\`\`bash
-pip install pyrtlsdr
-\`\`\`
-
-Example:
-
-\`\`\`python
+~~~python
 from src.capture.rtl_sdr_capture import capture_samples
 from src.detection.analyzer import analyze_signal
 
@@ -125,15 +140,16 @@ samples = capture_samples(
     num_samples=256_000,
     gain="auto",
 )
+
 report = analyze_signal(samples, sample_rate=2.4e6)
 print(report)
-\`\`\`
+~~~
 
-RTL-SDR hardware, drivers, frequency coverage, and gain availability vary. This adapter is receive-only. Monitor only signals and frequency bands you are legally permitted to receive. Do not use this project to intercept private communications or access-control signals.
+Hardware, drivers, supported frequency ranges, and gain settings vary by device. This adapter is receive-only. Only monitor signals and frequency bands you are legally permitted to receive.
 
-## Python API
+## Python API example
 
-\`\`\`python
+~~~python
 from src.capture.simulator import generate_signal
 from src.detection.analyzer import analyze_signal
 
@@ -145,32 +161,36 @@ samples = generate_signal(
     snr_db=20,
     seed=7,
 )
+
 report = analyze_signal(samples, sample_rate=10_000, min_snr_db=8)
 print(report["dominant_frequency"])
 print(report["peaks"])
-\`\`\`
+~~~
 
 ## Tests
 
-\`\`\`bash
-pytest -q
-\`\`\`
+Run pytest -q. Tests cover the core DSP pipeline, input loading, waterfall generation, and report export. Check the repository Actions tab for the latest CI result.
 
 ## Interpretation and limitations
 
-- FFT magnitude is a relative spectrum estimate, not a calibrated dBm measurement. Correct RF power measurement requires device calibration, impedance knowledge, and gain-chain metadata.
-- The peak detector is a configurable heuristic. Noise, interference, window choice, SNR, and nearby tones affect detections.
-- Labels such as "single-tone candidate" and "multi-tone candidate" describe spectral shape only; they do not identify a modulation scheme or protocol.
-- Occupied bandwidth is an approximate 99% power bandwidth of the analysed FFT frame.
-- The RTL-SDR adapter only acquires IQ samples. It does not demodulate or decode protocol payloads.
-- Raw IQ recordings can be large and may contain sensitive location or activity information. Store and share them carefully.
+- FFT magnitude is a relative spectrum estimate, not a calibrated dBm measurement.
+- Accurate RF power measurement requires calibration, impedance knowledge, and gain-chain metadata.
+- Peak detection is heuristic; noise, interference, window selection, SNR, and nearby tones affect results.
+- The 99% occupied-bandwidth estimate is approximate and based on the analysed FFT frame.
+- Single-tone and multi-tone labels describe spectral shape; they do not identify a modulation scheme or protocol.
+- The RTL-SDR adapter acquires I/Q samples only. It does not demodulate or decode protocol payloads.
+- Raw recordings may contain sensitive location or activity information. Handle and share them carefully.
 
 ## Roadmap
 
-1. Calibration-aware power measurements and detector benchmarks on labelled synthetic datasets.
-2. AM/FM/FSK/PSK modulation feature extraction with clearly reported confidence and validation data.
-3. Streaming SDR capture with buffer management and real-time waterfall.
-4. Reproducible datasets and model evaluation before attempting ML-based modulation classification.
+1. Add calibration-aware measurements and documented detector benchmarks.
+2. Add labelled synthetic datasets for AM, FM, FSK, and PSK feature evaluation.
+3. Improve streaming capture and buffer management.
+4. Establish reproducible datasets and baselines before introducing ML-based modulation classification.
+
+## Contributing
+
+Focused bug reports, reproducible examples, and pull requests are welcome. Include sample format, sample rate, expected behaviour, and a minimal reproduction.
 
 ## License
 
