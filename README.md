@@ -195,3 +195,36 @@ Focused bug reports, reproducible examples, and pull requests are welcome. Inclu
 ## License
 
 MIT.
+
+
+## Browser workstation
+
+WaveDecode also includes a browser-based signal-analysis workstation. It uses the same
+Python DSP pipeline as the CLI; the plots and measurements are generated from the
+synthetic samples or uploaded recording returned by the analysis API.
+
+Start locally:
+
+~~~bash
+uvicorn web_app:app --reload
+~~~
+
+Open http://127.0.0.1:8000.
+
+The workstation supports:
+- Reproducible two-tone synthetic I/Q with adjustable sample rate, frequencies, duration, and SNR.
+- Raw I/Q uploads in complex64, complex128, interleaved int8, uint8, and float32 formats.
+- Frequency spectrum, time-frequency waterfall, detected peaks, estimated SNR, and approximate 99% occupied bandwidth.
+- Downloadable JSON analysis reports.
+
+Uploads are limited to 64 MB and analysis is capped at 1,000,000 complex samples. The browser service is for analysis, not RF transmission or protocol decoding.
+
+### Deploy
+
+A Render Blueprint is included in `render.yaml`. Connect this repository to Render and create a new Blueprint deployment. The service starts with:
+
+~~~bash
+uvicorn web_app:app --host 0.0.0.0 --port $PORT
+~~~
+
+The deployment is not live until the hosting provider completes its build and publishes the service URL.
