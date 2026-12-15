@@ -102,6 +102,8 @@ def analyze_synthetic(
     frequency_a = _finite(frequency_a, "Tone A", -sample_rate / 2 + 1, sample_rate / 2 - 1)
     frequency_b = _finite(frequency_b, "Tone B", -sample_rate / 2 + 1, sample_rate / 2 - 1)
     snr_db = _finite(snr_db, "SNR", -10, 60)
+    if sample_rate * duration > MAX_SAMPLES:
+        raise HTTPException(422, f"Synthetic capture is limited to {MAX_SAMPLES:,} samples. Reduce duration or sample rate.")
     samples = generate_signal(
         frequencies=[frequency_a, frequency_b],
         sample_rate=sample_rate,
