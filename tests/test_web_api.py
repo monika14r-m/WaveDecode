@@ -1,0 +1,32 @@
+import numpy as np
+
+from src.capture.simulator import generate_signal
+from web_app import _analyse
+
+
+def test_browser_analysis_returns_real_spectrum_and_waterfall():
+    sample_rate = 24_000
+    samples = generate_signal(
+        frequencies=[2_000, -4_000],
+        sample_rate=sample_rate,
+        duration=0.2,
+        snr_db=20,
+        seed=7,
+    )
+
+    result = _analyse(samples, sample_rate, "test synthetic signal")
+
+    assert result["source"] == "test synthetic signal"
+    assert result["analysis"]["sample_count"] == samples.size
+    assert len(result["spectrum"]["frequency_hz"]) == len(result["spectrum"]["magnitude_db"])
+    assert result["spectrum"]["frequency_hz"]
+    assert result["waterfall"]
+    assert result["analysis"]["peak_count"] >= 1
+
+
+def test_browser_chart_payload_is_bounded():
+    samples = np.ones(20_000, dtype=np.complex64)
+    result = _analyse(samples, 100_000, "bounded payload")
+
+    assert len(result["spectrum"]["frequency_hz"]) <= 1600
+    assert all(len(row) <= 256 for row in result["waterfall"])
