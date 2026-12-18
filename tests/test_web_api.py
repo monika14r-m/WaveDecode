@@ -47,3 +47,9 @@ def test_browser_analysis_distinguishes_simulation_from_file_analysis():
     assert simulated["acquisition_mode"] == "SIMULATION"
     assert recorded["acquisition_mode"] == "FILE ANALYSIS"
     assert "LIVE RECEIVE" not in {simulated["acquisition_mode"], recorded["acquisition_mode"]}
+
+def test_workstation_renders_acquisition_mode_badge_from_analysis_payload():
+    html = __import__("web_app").home()
+
+    assert 'id="modeBadge"' in html
+    assert '$("modeBadge").textContent=result.acquisition_mode||"FILE ANALYSIS"' in html
