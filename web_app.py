@@ -48,7 +48,7 @@ def _downsample(values: np.ndarray, limit: int = MAX_CHART_POINTS) -> list[float
     return values[indices].astype(float).tolist()
 
 
-def _analyse(samples: np.ndarray, sample_rate: float, source: str) -> dict:
+def _analyse(samples: np.ndarray, sample_rate: float, source: str, acquisition_mode: str = "FILE ANALYSIS") -> dict:
     if samples.size < 3:
         raise HTTPException(422, "At least three complex I/Q samples are required.")
     if samples.size > MAX_SAMPLES:
@@ -76,6 +76,7 @@ def _analyse(samples: np.ndarray, sample_rate: float, source: str) -> dict:
             break
     return {
         "source": source,
+        "acquisition_mode": acquisition_mode,
         "analysis": report,
         "spectrum": spectrum,
         "waterfall": rows,
@@ -112,7 +113,7 @@ def analyze_synthetic(
         snr_db=snr_db,
         seed=7,
     )
-    return _analyse(samples, sample_rate, "Synthetic signal · reproducible demo")
+    return _analyse(samples, sample_rate, "Synthetic signal · reproducible demo", acquisition_mode="SIMULATION")
 
 
 @app.post("/api/analyze/upload")
@@ -136,7 +137,7 @@ async def analyze_upload(
                     raise HTTPException(413, "Upload limit is 64 MB.")
                 tmp.write(chunk)
         samples = load_iq_file(temp_path, dtype=dtype, max_samples=MAX_SAMPLES)
-        return _analyse(samples, sample_rate, f"Uploaded recording · {file.filename or 'capture.iq'}")
+        return _analyse(samples, sample_rate, f"Uploaded recording · {file.filename or 'capture.iq'}", acquisition_mode="FILE ANALYSIS")
     except HTTPException:
         raise
     except (ValueError, OSError) as exc:
